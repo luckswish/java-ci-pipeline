@@ -1,0 +1,61 @@
+image: maven:3.8.3-openjdk-17
+
+stages:
+  - lint
+  - test
+  - package
+  - report
+
+variables:
+  MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository"
+
+cache:
+  paths:
+    - .m2/repository
+
+before_script:
+  - cd task-ci
+
+checkstyle:
+  stage: lint
+  tags:
+    - cpu
+    - dind
+  script:
+    - mvn -ntp validate
+
+unit-tests:
+  stage: test
+  tags:
+    - cpu
+    - dind
+  script:
+    - mvn -ntp test
+  artifacts:
+    when: always
+    reports:
+      junit: task-ci/target/surefire-reports/*.xml
+
+build-artifact:
+  stage: package
+  tags:
+    - cpu
+    - dind
+  script:
+    - mvn -ntp package -DskipTests
+    - mv target/*.jar ../
+  artifacts:
+    paths:
+      - "*.jar"
+
+reports:
+  stage: report
+  tags:
+    - cpu
+    - dind
+  script:
+    - mvn -ntp site
+    - mv target/site ../site
+  artifacts:
+    paths:
+      - site
